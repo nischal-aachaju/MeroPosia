@@ -1,5 +1,6 @@
 package com.example.meropoisa.view
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import com.example.meropoisa.R
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
@@ -42,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
@@ -86,6 +89,7 @@ class LoginActivity : ComponentActivity() {
 
 @Composable
 fun LoginBody(){
+    val context = LocalContext.current
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var visibility by remember { mutableStateOf(false) }
@@ -95,12 +99,16 @@ fun LoginBody(){
         Font(R.font.poppins_medium, FontWeight.Medium),
         Font(R.font.poppins_bold, FontWeight.Bold)
     )
-    Column(
+    LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(primary_color)
             .padding(horizontal = 18.dp)
     ) {
+        item {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+            ) {
         Spacer(modifier = Modifier.height(50.dp))
         Image(
             painter = painterResource(id = R.drawable.app_logo),
@@ -139,7 +147,7 @@ fun LoginBody(){
             fontSize = 28.sp,
             color = text_color.copy(0.9f)
         )
-        Text(text = "We are happy to see you again",
+        Text(text = "We are happy to see you again!",
             modifier = Modifier
                 .align(Alignment.CenterHorizontally),
             fontFamily = poppins,
@@ -304,9 +312,14 @@ fun LoginBody(){
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
-                    ) {/* to do*/},
+                    ) {
+                        val intent = Intent(context, RegisterActivity::class.java)
+                        context.startActivity(intent)
+                    },
                      color = green_color
             )
+        }
+            }
         }
     }
 
