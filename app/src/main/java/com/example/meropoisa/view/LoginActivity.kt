@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -50,6 +51,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -102,6 +104,7 @@ fun LoginBody(){
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
+            .imePadding()
             .background(primary_color)
             .padding(horizontal = 18.dp)
     ) {
@@ -159,7 +162,6 @@ fun LoginBody(){
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(400.dp)
                 .background(Color.White, boxShape)
                 .border(1.dp, border_color, boxShape)
                 .padding(24.dp)
@@ -177,7 +179,7 @@ fun LoginBody(){
                     value = email,
                     placeholder = { Text("abc@gmail.com") },
                     onValueChange = { email = it },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -204,7 +206,7 @@ fun LoginBody(){
                     value = password,
                     placeholder = { Text("********") },
                     onValueChange = { password = it },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                     visualTransformation = if(visibility) VisualTransformation.None else PasswordVisualTransformation(),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
