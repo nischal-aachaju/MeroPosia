@@ -37,8 +37,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import android.widget.Toast
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +63,7 @@ import com.example.meropoisa.ui.theme.box_color
 import com.example.meropoisa.ui.theme.green_color
 import com.example.meropoisa.ui.theme.primary_color
 import com.example.meropoisa.ui.theme.text_color
+import com.example.meropoisa.utils.AuthManager
 
 class RegisterActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -84,6 +87,7 @@ class RegisterActivity : ComponentActivity() {
 @Composable
 fun RegisterBody() {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var fullName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -312,7 +316,24 @@ fun RegisterBody() {
                         Spacer(modifier = Modifier.height(20.dp))
 
                         ElevatedButton(
-                            onClick = { /*TODO*/ },
+                            onClick = {
+                                AuthManager.registerUser(
+                                    context = context,
+                                    name = fullName,
+                                    email = email,
+                                    pass = password,
+                                    confirmPass = confirmPassword,
+                                    onSuccess = {
+                                        Toast.makeText(context, "Registration Successful!", Toast.LENGTH_SHORT).show()
+                                        val intent = Intent(context, HomeDashboardActivity::class.java)
+                                        context.startActivity(intent)
+                                        if (context is ComponentActivity) context.finish()
+                                    },
+                                    onError = { err ->
+                                        Toast.makeText(context, err, Toast.LENGTH_SHORT).show()
+                                    }
+                                )
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp)
@@ -343,7 +364,21 @@ fun RegisterBody() {
                         }
 
                         OutlinedButton(
-                            onClick = { /*TO DO */ },
+                            onClick = {
+                                AuthManager.signInWithGoogle(
+                                    context = context,
+                                    scope = scope,
+                                    onSuccess = {
+                                        Toast.makeText(context, "Google Sign-In Successful!", Toast.LENGTH_SHORT).show()
+                                        val intent = Intent(context, HomeDashboardActivity::class.java)
+                                        context.startActivity(intent)
+                                        if (context is ComponentActivity) context.finish()
+                                    },
+                                    onError = { err ->
+                                        Toast.makeText(context, err, Toast.LENGTH_SHORT).show()
+                                    }
+                                )
+                            },
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {

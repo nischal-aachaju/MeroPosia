@@ -37,10 +37,13 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 
+import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,12 +67,17 @@ import com.example.meropoisa.ui.theme.green_color
 import com.example.meropoisa.ui.theme.primary_color
 import com.example.meropoisa.ui.theme.text_color
 import com.example.meropoisa.ui.theme.yellow_color
+import com.example.meropoisa.utils.AuthManager
 
 
 class LoginActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (AuthManager.isUserLoggedIn()) {
+            startActivity(Intent(this, HomeDashboardActivity::class.java))
+            finish()
+        }
         setContent {
             Scaffold {
                 padding ->
@@ -92,6 +100,7 @@ class LoginActivity : ComponentActivity() {
 @Composable
 fun LoginBody(){
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var visibility by remember { mutableStateOf(false) }
@@ -253,7 +262,22 @@ fun LoginBody(){
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 ElevatedButton(
-                    onClick = { /*TODO*/ },
+                    onClick = {
+                        AuthManager.loginUser(
+                            context = context,
+                            email = email,
+                            pass = password,
+                            onSuccess = {
+                                Toast.makeText(context, "Login Successful!", Toast.LENGTH_SHORT).show()
+                                val intent = Intent(context, HomeDashboardActivity::class.java)
+                                context.startActivity(intent)
+                                if (context is ComponentActivity) context.finish()
+                            },
+                            onError = { err ->
+                                Toast.makeText(context, err, Toast.LENGTH_SHORT).show()
+                            }
+                        )
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)
@@ -270,7 +294,6 @@ fun LoginBody(){
                         fontFamily = poppins,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
-//
                     )
                 }
                 Row(
@@ -284,7 +307,21 @@ fun LoginBody(){
                     HorizontalDivider(modifier = Modifier.weight(1f).padding(start = 12.dp))
                 }
                 OutlinedButton (
-                    onClick = { /*TO DO */},
+                    onClick = {
+                        AuthManager.signInWithGoogle(
+                            context = context,
+                            scope = scope,
+                            onSuccess = {
+                                Toast.makeText(context, "Google Sign-In Successful!", Toast.LENGTH_SHORT).show()
+                                val intent = Intent(context, HomeDashboardActivity::class.java)
+                                context.startActivity(intent)
+                                if (context is ComponentActivity) context.finish()
+                            },
+                            onError = { err ->
+                                Toast.makeText(context, err, Toast.LENGTH_SHORT).show()
+                            }
+                        )
+                    },
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
