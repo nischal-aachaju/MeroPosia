@@ -1,9 +1,11 @@
 package com.example.meropoisa.view
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,15 +21,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -35,6 +37,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -42,12 +46,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.example.meropoisa.R
+import com.example.meropoisa.repo.UserRepoImpl
 import com.example.meropoisa.ui.theme.border_color
-import com.example.meropoisa.ui.theme.box_color
 import com.example.meropoisa.ui.theme.green_color
 import com.example.meropoisa.ui.theme.primary_color
 import com.example.meropoisa.ui.theme.text_color
+import com.example.meropoisa.viewmodel.UserViewModel
+import com.google.firebase.auth.FirebaseAuth
 
 data class LedgerItem(
     val name: String,
@@ -78,6 +85,10 @@ class HomeDashboardActivity : ComponentActivity() {
 
 @Composable
 fun HomeDashboardBody() {
+    val context = LocalContext.current
+    val userViewModel = remember { UserViewModel(userRepo = UserRepoImpl()) }
+    val userState by userViewModel.users.observeAsState()
+
     val poppins = FontFamily(
         Font(R.font.poppins_regular, FontWeight.Normal),
         Font(R.font.poppins_medium, FontWeight.Medium),
@@ -86,6 +97,24 @@ fun HomeDashboardBody() {
 
     var selectedTab by remember { mutableStateOf("Friends") }
     var selectedBottomNav by remember { mutableStateOf("Home") }
+
+    val auth = FirebaseAuth.getInstance()
+    DisposableEffect(Unit) {
+        val uid = auth.currentUser?.uid
+        if (!uid.isNullOrEmpty()) {
+            userViewModel.getUserById(uid)
+        }
+        val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+            val activeUid = firebaseAuth.currentUser?.uid
+            if (!activeUid.isNullOrEmpty()) {
+                userViewModel.getUserById(activeUid)
+            }
+        }
+        auth.addAuthStateListener(listener)
+        onDispose {
+            auth.removeAuthStateListener(listener)
+        }
+    }
 
     val ledgerList = remember {
         listOf(
@@ -120,13 +149,27 @@ fun HomeDashboardBody() {
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFFE2E8F0)),
+                                .background(Color(0xFFE2E8F0))
+                                .clickable {
+                                    val intent = Intent(context, ProfileActivity::class.java)
+                                    context.startActivity(intent)
+                                },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = "👤",
-                                fontSize = 18.sp
-                            )
+                            val userPhoto = userState?.imageUrl
+                            if (!userPhoto.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = userPhoto,
+                                    contentDescription = "Profile Photo",
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop
+                                )
+                            } else {
+                                Text(
+                                    text = "👤",
+                                    fontSize = 18.sp
+                                )
+                            }
                         }
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
@@ -142,13 +185,19 @@ fun HomeDashboardBody() {
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "📷",
-                            fontSize = 18.sp,
-                            modifier = Modifier.clickable { }
+                        Image(
+                            painter = painterResource(id = R.drawable.qr_scanner),
+                            contentDescription = "QR Scanner",
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clickable { }
                         )
                         Box(modifier = Modifier.clickable { }) {
-                            Text(text = "👥", fontSize = 18.sp)
+                            Image(
+                                painter = painterResource(id = R.drawable.add_friend),
+                                contentDescription = "Add Friend",
+                                modifier = Modifier.size(24.dp)
+                            )
                             Box(
                                 modifier = Modifier
                                     .size(8.dp)

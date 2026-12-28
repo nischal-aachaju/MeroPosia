@@ -6,37 +6,27 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialException
 import com.example.meropoisa.R
+import com.example.meropoisa.model.UserModel
+import com.example.meropoisa.repo.UserRepoImpl
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
-import com.google.firebase.database.FirebaseDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 object AuthManager {
-    fun isUserLoggedIn(): Boolean {
-        return try {
-            FirebaseAuth.getInstance().currentUser != null
-        } catch (e: Exception) {
-            false
-        }
-    }
+    private val userRepo = UserRepoImpl()
+
+    fun isUserLoggedIn(): Boolean = userRepo.isUserLoggedIn()
 
     fun saveUserToDatabase(uid: String, name: String, email: String) {
-        try {
-            val userMap = mapOf(
-                "uid" to uid,
-                "name" to name,
-                "email" to email
-            )
-            FirebaseDatabase.getInstance().reference
-                .child("users")
-                .child(uid)
-                .setValue(userMap)
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
+        val model = UserModel(
+            id = uid,
+            name = name,
+            email = email
+        )
+        userRepo.addUserToDatabase(uid, model) { _, _ -> }
     }
 
     fun loginUser(
@@ -50,16 +40,8 @@ object AuthManager {
             onError("Please fill in all fields")
             return
         }
-        try {
-            FirebaseAuth.getInstance().signInWithEmailAndPassword(email.trim(), pass.trim())
-                .addOnSuccessListener {
-                    onSuccess()
-                }
-                .addOnFailureListener { e ->
-                    onError(e.localizedMessage ?: "Login failed")
-                }
-        } catch (e: Exception) {
-            onError(e.localizedMessage ?: "Firebase not initialized")
+        userRepo.login(email, pass) { success, message ->
+            if (success) onSuccess() else onError(message)
         }
     }
 
@@ -84,20 +66,19 @@ object AuthManager {
             onError("Password must be at least 6 characters")
             return
         }
-        try {
-            FirebaseAuth.getInstance().createUserWithEmailAndPassword(email.trim(), pass.trim())
-                .addOnSuccessListener { result ->
-                    val uid = result.user?.uid ?: ""
-                    if (uid.isNotEmpty()) {
-                        saveUserToDatabase(uid, name.trim(), email.trim())
-                    }
-                    onSuccess()
+        userRepo.register(email, pass) { success, message, userId ->
+            if (success) {
+                val model = UserModel(
+                    id = userId,
+                    name = name.trim(),
+                    email = email.trim()
+                )
+                userRepo.addUserToDatabase(userId, model) { dbSuccess, dbMessage ->
+                    if (dbSuccess) onSuccess() else onError(dbMessage)
                 }
-                .addOnFailureListener { e ->
-                    onError(e.localizedMessage ?: "Registration failed")
-                }
-        } catch (e: Exception) {
-            onError(e.localizedMessage ?: "Firebase not initialized")
+            } else {
+                onError(message)
+            }
         }
     }
 
@@ -135,13 +116,21 @@ object AuthManager {
                         .addOnSuccessListener { authResult ->
                             val user = authResult.user
                             if (user != null) {
-                                saveUserToDatabase(
-                                    user.uid,
-                                    user.displayName ?: "User",
-                                    user.email ?: ""
+                                val model = UserModel(
+                                    id = user.uid,
+                                    name = user.displayName ?: "User",
+                                    email = user.email ?: ""
                                 )
+                                userRepo.addUserToDatabase(user.uid, model) { dbSuccess, dbMessage ->
+                                    if (dbSuccess) {
+                                        onSuccess()
+                                    } else {
+                                        onError(dbMessage)
+                                    }
+                                }
+                            } else {
+                                onSuccess()
                             }
-                            onSuccess()
                         }
                         .addOnFailureListener { e ->
                             onError(e.localizedMessage ?: "Google Auth failed")

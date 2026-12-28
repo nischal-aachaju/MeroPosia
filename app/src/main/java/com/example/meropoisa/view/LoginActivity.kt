@@ -1,5 +1,6 @@
 package com.example.meropoisa.view
 
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -61,6 +62,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.meropoisa.repo.UserRepoImpl
 import com.example.meropoisa.ui.theme.border_color
 import com.example.meropoisa.ui.theme.box_color
 import com.example.meropoisa.ui.theme.green_color
@@ -68,15 +70,18 @@ import com.example.meropoisa.ui.theme.primary_color
 import com.example.meropoisa.ui.theme.text_color
 import com.example.meropoisa.ui.theme.yellow_color
 import com.example.meropoisa.utils.AuthManager
+import com.example.meropoisa.viewmodel.UserViewModel
 
 
 class LoginActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (AuthManager.isUserLoggedIn()) {
+        val userViewModel = UserViewModel(userRepo = UserRepoImpl())
+        if (userViewModel.isUserLoggedIn()) {
             startActivity(Intent(this, HomeDashboardActivity::class.java))
             finish()
+            return
         }
         setContent {
             Scaffold {
@@ -100,10 +105,13 @@ class LoginActivity : ComponentActivity() {
 @Composable
 fun LoginBody(){
     val context = LocalContext.current
+    val activity = context as? Activity
     val scope = rememberCoroutineScope()
+    val userViewModel = remember { UserViewModel(userRepo = UserRepoImpl()) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var visibility by remember { mutableStateOf(false) }
+    var isLoading by remember { mutableStateOf(false) }
     val boxShape = RoundedCornerShape(26.dp)
     val poppins = FontFamily(
         Font(R.font.poppins_regular, FontWeight.Normal),
@@ -263,21 +271,22 @@ fun LoginBody(){
                 Spacer(modifier = Modifier.height(12.dp))
                 ElevatedButton(
                     onClick = {
-                        AuthManager.loginUser(
-                            context = context,
-                            email = email,
-                            pass = password,
-                            onSuccess = {
-                                Toast.makeText(context, "Login Successful!", Toast.LENGTH_SHORT).show()
-                                val intent = Intent(context, HomeDashboardActivity::class.java)
-                                context.startActivity(intent)
-                                if (context is ComponentActivity) context.finish()
-                            },
-                            onError = { err ->
-                                Toast.makeText(context, err, Toast.LENGTH_SHORT).show()
+                        if (email.isBlank() || password.isBlank()) {
+                            Toast.makeText(context, "Please fill in all fields", Toast.LENGTH_SHORT).show()
+                        } else {
+                            isLoading = true
+                            userViewModel.login(email, password) { success, message ->
+                                isLoading = false
+                                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                if (success) {
+                                    val intent = Intent(context, HomeDashboardActivity::class.java)
+                                    activity?.startActivity(intent)
+                                    activity?.finish()
+                                }
                             }
-                        )
+                        }
                     },
+                    enabled = !isLoading,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)
@@ -290,7 +299,7 @@ fun LoginBody(){
                 )
                 {
                     Text(
-                        text = "Login",
+                        text = if (isLoading) "Logging in..." else "Login",
                         fontFamily = poppins,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,

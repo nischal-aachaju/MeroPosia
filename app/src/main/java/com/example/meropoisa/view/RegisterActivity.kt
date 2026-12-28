@@ -1,7 +1,9 @@
 package com.example.meropoisa.view
 
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -37,7 +39,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import android.widget.Toast
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -58,12 +59,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.meropoisa.R
+import com.example.meropoisa.model.UserModel
+import com.example.meropoisa.repo.UserRepoImpl
 import com.example.meropoisa.ui.theme.border_color
 import com.example.meropoisa.ui.theme.box_color
 import com.example.meropoisa.ui.theme.green_color
 import com.example.meropoisa.ui.theme.primary_color
 import com.example.meropoisa.ui.theme.text_color
 import com.example.meropoisa.utils.AuthManager
+import com.example.meropoisa.viewmodel.UserViewModel
 
 class RegisterActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -87,13 +91,17 @@ class RegisterActivity : ComponentActivity() {
 @Composable
 fun RegisterBody() {
     val context = LocalContext.current
+    val activity = context as? Activity
     val scope = rememberCoroutineScope()
+    val userViewModel = remember { UserViewModel(userRepo = UserRepoImpl()) }
     var fullName by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var passwordVisibility by remember { mutableStateOf(false) }
     var confirmPasswordVisibility by remember { mutableStateOf(false) }
+    var isLoading by remember { mutableStateOf(false) }
 
     val boxShape = RoundedCornerShape(26.dp)
     val poppins = FontFamily(
@@ -173,6 +181,38 @@ fun RegisterBody() {
                             value = fullName,
                             placeholder = { Text("Alex Rivera") },
                             onValueChange = { fullName = it },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = Color.Transparent,
+                                unfocusedBorderColor = Color.Transparent,
+                                disabledBorderColor = Color.Transparent,
+                                errorBorderColor = Color.Transparent
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(box_color, RoundedCornerShape(12.dp))
+                                .border(1.dp, border_color, RoundedCornerShape(12.dp))
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Text(
+                            text = "Username (@handle)",
+                            fontFamily = poppins,
+                            fontWeight = FontWeight.W700,
+                            fontSize = 14.sp,
+                            modifier = Modifier.padding(start = 2.dp)
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        OutlinedTextField(
+                            value = if (username.startsWith("@")) username else if (username.isNotEmpty()) "@$username" else username,
+                            placeholder = { Text("@alex_rivera") },
+                            onValueChange = { input ->
+                                val clean = input.removePrefix("@").trim()
+                                username = if (clean.isEmpty()) "" else "@$clean"
+                            },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
@@ -317,23 +357,59 @@ fun RegisterBody() {
 
                         ElevatedButton(
                             onClick = {
-                                AuthManager.registerUser(
-                                    context = context,
-                                    name = fullName,
-                                    email = email,
-                                    pass = password,
-                                    confirmPass = confirmPassword,
-                                    onSuccess = {
-                                        Toast.makeText(context, "Registration Successful!", Toast.LENGTH_SHORT).show()
-                                        val intent = Intent(context, HomeDashboardActivity::class.java)
-                                        context.startActivity(intent)
-                                        if (context is ComponentActivity) context.finish()
-                                    },
-                                    onError = { err ->
-                                        Toast.makeText(context, err, Toast.LENGTH_SHORT).show()
+                                val cleanHandle = username.removePrefix("@").trim()
+                                when {
+                                    fullName.isBlank() || cleanHandle.isBlank() || email.isBlank() || password.isBlank() || confirmPassword.isBlank() -> {
+                                        Toast.makeText(context, "Please fill in all fields", Toast.LENGTH_SHORT).show()
                                     }
-                                )
+                                    password != confirmPassword -> {
+                                        Toast.makeText(context, "Passwords do not match", Toast.LENGTH_SHORT).show()
+                                    }
+                                    password.length < 6 -> {
+                                        Toast.makeText(context, "Password must be at least 6 characters", Toast.LENGTH_SHORT).show()
+                                    }
+                                    else -> {
+                                        isLoading = true
+                                        userViewModel.checkUsernameUnique(cleanHandle, "") { isUnique ->
+                                            if (!isUnique) {
+                                                isLoading = false
+                                                Toast.makeText(context, "Username @$cleanHandle is already taken", Toast.LENGTH_SHORT).show()
+                                                return@checkUsernameUnique
+                                            }
+                                            userViewModel.register(email, password) { success, message, userId ->
+                                                if (success) {
+                                                    if (userId.isEmpty()) {
+                                                        isLoading = false
+                                                        Toast.makeText(context, "Failed to retrieve user ID", Toast.LENGTH_SHORT).show()
+                                                        return@register
+                                                    }
+                                                    val model = UserModel(
+                                                        id = userId,
+                                                        name = fullName.trim(),
+                                                        email = email.trim(),
+                                                        username = "@$cleanHandle"
+                                                    )
+                                                    userViewModel.addUserToDatabase(userId, model) { dbSuccess, dbMessage ->
+                                                        isLoading = false
+                                                        if (dbSuccess) {
+                                                            Toast.makeText(context, "Registration Successful!", Toast.LENGTH_SHORT).show()
+                                                            val intent = Intent(context, HomeDashboardActivity::class.java)
+                                                            activity?.startActivity(intent)
+                                                            activity?.finish()
+                                                        } else {
+                                                            Toast.makeText(context, dbMessage, Toast.LENGTH_SHORT).show()
+                                                        }
+                                                    }
+                                                } else {
+                                                    isLoading = false
+                                                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             },
+                            enabled = !isLoading,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp)
@@ -345,7 +421,7 @@ fun RegisterBody() {
                             )
                         ) {
                             Text(
-                                text = "Create Account",
+                                text = if (isLoading) "Creating Account..." else "Create Account",
                                 fontFamily = poppins,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp
