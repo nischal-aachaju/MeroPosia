@@ -93,6 +93,10 @@ class ProfileActivity : ComponentActivity() {
             if (uri != null) {
                 imageViewModel.uploadImage(this, uri) { url ->
                     if (url != null) {
+                        val uid = userViewModel.getCurrentUserId().orEmpty()
+                        if (uid.isNotEmpty()) {
+                            userViewModel.editProfile(uid, UserModel(id = uid, imageUrl = url)) { _, _ -> }
+                        }
                         Toast.makeText(this, "Profile image uploaded!", Toast.LENGTH_SHORT).show()
                     } else {
                         Toast.makeText(this, "Image upload failed", Toast.LENGTH_SHORT).show()

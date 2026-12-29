@@ -79,7 +79,7 @@ class LoginActivity : ComponentActivity() {
         enableEdgeToEdge()
         val userViewModel = UserViewModel(userRepo = UserRepoImpl())
         if (userViewModel.isUserLoggedIn()) {
-            startActivity(Intent(this, HomeDashboardActivity::class.java))
+            startActivity(Intent(this, MeropoisaActivity::class.java))
             finish()
             return
         }
@@ -279,7 +279,7 @@ fun LoginBody(){
                                 isLoading = false
                                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                                 if (success) {
-                                    val intent = Intent(context, HomeDashboardActivity::class.java)
+                                    val intent = Intent(context, MeropoisaActivity::class.java)
                                     activity?.startActivity(intent)
                                     activity?.finish()
                                 }
@@ -322,7 +322,7 @@ fun LoginBody(){
                             scope = scope,
                             onSuccess = {
                                 Toast.makeText(context, "Google Sign-In Successful!", Toast.LENGTH_SHORT).show()
-                                val intent = Intent(context, HomeDashboardActivity::class.java)
+                                val intent = Intent(context, MeropoisaActivity::class.java)
                                 context.startActivity(intent)
                                 if (context is ComponentActivity) context.finish()
                             },

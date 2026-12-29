@@ -1,10 +1,6 @@
 package com.example.meropoisa.view
 
 import android.content.Intent
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -64,27 +59,8 @@ data class LedgerItem(
     val isPositive: Boolean? // true = green, false = red, null = neutral/settled
 )
 
-class HomeDashboardActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent {
-            Scaffold { padding ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(primary_color)
-                        .padding(padding)
-                ) {
-                    HomeDashboardBody()
-                }
-            }
-        }
-    }
-}
-
 @Composable
-fun HomeDashboardBody() {
+fun HomeScreen() {
     val context = LocalContext.current
     val userViewModel = remember { UserViewModel(userRepo = UserRepoImpl()) }
     val userState by userViewModel.users.observeAsState()
@@ -96,7 +72,6 @@ fun HomeDashboardBody() {
     )
 
     var selectedTab by remember { mutableStateOf("Friends") }
-    var selectedBottomNav by remember { mutableStateOf("Home") }
 
     val auth = FirebaseAuth.getInstance()
     DisposableEffect(Unit) {
@@ -133,7 +108,6 @@ fun HomeDashboardBody() {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 16.dp)
-                .padding(bottom = 70.dp)
         ) {
             item {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -186,16 +160,16 @@ fun HomeDashboardBody() {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.qr_scanner),
-                            contentDescription = "QR Scanner",
+                            painter = painterResource(id = R.drawable.add_friend),
+                            contentDescription = "Add Friend",
                             modifier = Modifier
                                 .size(24.dp)
                                 .clickable { }
                         )
                         Box(modifier = Modifier.clickable { }) {
                             Image(
-                                painter = painterResource(id = R.drawable.add_friend),
-                                contentDescription = "Add Friend",
+                                painter = painterResource(id = R.drawable.qr_scanner),
+                                contentDescription = "QR Scanner",
                                 modifier = Modifier.size(24.dp)
                             )
                             Box(
@@ -462,7 +436,7 @@ fun HomeDashboardBody() {
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(bottom = 75.dp, end = 16.dp)
+                .padding(bottom = 16.dp, end = 16.dp)
                 .background(green_color, RoundedCornerShape(24.dp))
                 .clickable { }
                 .padding(horizontal = 18.dp, vertical = 12.dp)
@@ -483,80 +457,11 @@ fun HomeDashboardBody() {
                 )
             }
         }
-
-        // Bottom Navigation Bar
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .background(Color.White)
-                .border(1.dp, border_color.copy(0.4f))
-                .padding(vertical = 8.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Home Nav Item
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(
-                            if (selectedBottomNav == "Home") Color(0xFF86EFAC) else Color.Transparent
-                        )
-                        .clickable { selectedBottomNav = "Home" }
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
-                ) {
-                    Text(text = "📱", fontSize = 16.sp)
-                    Text(
-                        text = "Home",
-                        fontFamily = poppins,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        color = text_color
-                    )
-                }
-
-                // Friends Nav Item
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .clickable { selectedBottomNav = "Friends" }
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
-                ) {
-                    Text(text = "👥", fontSize = 16.sp)
-                    Text(
-                        text = "Friends",
-                        fontFamily = poppins,
-                        fontSize = 11.sp,
-                        color = text_color.copy(0.7f)
-                    )
-                }
-
-                // Groups Nav Item
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .clickable { selectedBottomNav = "Groups" }
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
-                ) {
-                    Text(text = "🛈", fontSize = 16.sp)
-                    Text(
-                        text = "Groups",
-                        fontFamily = poppins,
-                        fontSize = 11.sp,
-                        color = text_color.copy(0.7f)
-                    )
-                }
-            }
-        }
     }
 }
 
 @Preview(showBackground = true)
 @Composable
-fun HomeDashboardPreview() {
-    HomeDashboardBody()
+fun HomeScreenPreview() {
+    HomeScreen()
 }

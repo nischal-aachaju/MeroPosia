@@ -393,7 +393,7 @@ fun RegisterBody() {
                                                         isLoading = false
                                                         if (dbSuccess) {
                                                             Toast.makeText(context, "Registration Successful!", Toast.LENGTH_SHORT).show()
-                                                            val intent = Intent(context, HomeDashboardActivity::class.java)
+                                                            val intent = Intent(context, MeropoisaActivity::class.java)
                                                             activity?.startActivity(intent)
                                                             activity?.finish()
                                                         } else {
@@ -446,7 +446,7 @@ fun RegisterBody() {
                                     scope = scope,
                                     onSuccess = {
                                         Toast.makeText(context, "Google Sign-In Successful!", Toast.LENGTH_SHORT).show()
-                                        val intent = Intent(context, HomeDashboardActivity::class.java)
+                                        val intent = Intent(context, MeropoisaActivity::class.java)
                                         context.startActivity(intent)
                                         if (context is ComponentActivity) context.finish()
                                     },

@@ -8,12 +8,12 @@ data class UserModel(
     val imageUrl: String = ""
 ) {
     fun toMap(): Map<String, Any?> {
-        return mapOf(
-            "id" to id,
-            "name" to name,
-            "email" to email,
-            "username" to username,
-            "imageUrl" to imageUrl
-        )
+        val map = mutableMapOf<String, Any?>()
+        if (id.isNotEmpty()) map["id"] = id
+        if (name.isNotEmpty()) map["name"] = name
+        if (email.isNotEmpty()) map["email"] = email
+        if (username.isNotEmpty()) map["username"] = username
+        if (imageUrl.isNotEmpty()) map["imageUrl"] = imageUrl
+        return map
     }
 }
